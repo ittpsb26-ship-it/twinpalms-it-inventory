@@ -3,244 +3,512 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IT Asset & Computer Inventory - Twinpalms</title>
+  <title>Twinpalms Phuket Computer and Accounts</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS สำหรับอ่านและส่งออกไฟล์ Excel -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- SheetJS สำหรับอ่านและส่งออกไฟล์ Excel / Backup -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Sarabun', sans-serif; background-color: #f8fafc; }
+    body { font-family: 'Sarabun', sans-serif; }
+    .dark body, body.dark-mode {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.04), transparent 32%);
+    }
     .table-container::-webkit-scrollbar { height: 8px; width: 8px; }
-    .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .table-container::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    .dark .table-container::-webkit-scrollbar-thumb { background: #3f3f46; }
+    .dark .table-container::-webkit-scrollbar-thumb:hover { background: #52525b; }
   </style>
 </head>
-<body class="text-slate-800">
+<body class="bg-white text-neutral-900 dark:bg-[#09090b] dark:text-zinc-100 transition-colors duration-200 min-h-screen antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
 
-  <!-- Top Navbar -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-600 p-2 rounded-lg">
-          <i data-lucide="monitor-smartphone" class="w-6 h-6 text-white"></i>
-        </div>
-        <div>
-          <h1 class="text-lg font-bold leading-tight">IT Asset & Computer Inventory</h1>
-          <div class="flex items-center gap-2 text-xs text-slate-300">
-            <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="dbStatusText">กำลังเชื่อมต่อฐานข้อมูล...</span>
+  <!-- หน้าจอ Login -->
+  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-100 dark:bg-[#09090b] p-4">
+    <div class="w-full max-w-md bg-white dark:bg-zinc-900/90 border border-neutral-200 dark:border-zinc-800/90 rounded-2xl shadow-2xl p-8 space-y-6 backdrop-blur-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="bg-neutral-900 dark:bg-zinc-100 text-white dark:text-zinc-950 p-2.5 rounded-xl shadow-sm shrink-0">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg font-bold tracking-tight leading-snug">Twinpalms Phuket Computer and Accounts</h1>
+            <p class="text-xs text-neutral-500 dark:text-zinc-400">เข้าสู่ระบบทะเบียนคอมพิวเตอร์และบัญชี • <span id="loginVersionBadge" class="font-mono font-semibold">v7.1.0</span></p>
           </div>
         </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- ปุ่ม Import Excel -->
-        <label class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium flex items-center gap-1.5 cursor-pointer transition shadow-sm">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> นำเข้า Excel (.xlsx)
-          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
-        </label>
-
-        <!-- ปุ่ม Export Excel -->
-        <button onclick="exportToExcel()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm flex items-center gap-1.5 transition">
-          <i data-lucide="download" class="w-4 h-4"></i> ส่งออก Excel
-        </button>
-
-        <!-- ปุ่มเพิ่มรายการใหม่ -->
-        <button onclick="openItemModal()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition shadow-sm">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มอุปกรณ์
+        <button type="button" onclick="toggleTheme()" title="สลับธีมขาว / ดำ"
+          class="p-2 rounded-xl border border-neutral-200 dark:border-zinc-800 bg-neutral-50 dark:bg-zinc-950 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition shrink-0">
+          <i id="loginThemeIcon" data-lucide="moon" class="w-5 h-5"></i>
         </button>
       </div>
-    </div>
-  </header>
 
-  <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1.5">ชื่อผู้ใช้ (Username)</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-neutral-400 dark:text-zinc-500 absolute left-3.5 top-3"></i>
+            <input type="text" id="loginUsername" required autocomplete="username" placeholder="กรอกชื่อผู้ใช้"
+              class="w-full pl-10 pr-4 py-2.5 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200 outline-none transition" />
+          </div>
+        </div>
 
-    <!-- Summary Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs text-slate-500 font-medium">อุปกรณ์ทั้งหมดในระบบ</p>
-        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs text-slate-500 font-medium">Office Computers & Servers</p>
-        <p id="statOffice" class="text-2xl font-bold text-blue-600 mt-1">0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs text-slate-500 font-medium">POS Terminals & Printers</p>
-        <p id="statPos" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs text-slate-500 font-medium">Spare Parts / ส่งซ่อม</p>
-        <p id="statSpare" class="text-2xl font-bold text-amber-600 mt-1">0</p>
-      </div>
-    </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5">รหัสผ่าน (Password)</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-neutral-400 dark:text-zinc-500 absolute left-3.5 top-3"></i>
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน"
+              class="w-full pl-10 pr-10 py-2.5 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility()" title="แสดง/ซ่อนรหัสผ่าน"
+              class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100 absolute right-3 top-2.5 p-0.5">
+              <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
 
-    <!-- Search & Filter Bar -->
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3">
-      <div class="relative flex-1">
-        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-        <input type="text" id="searchInput" oninput="renderTable()" placeholder="ค้นหา Computer Name, IP Address, User Name, Serial No., Brand..."
-          class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
-      </div>
-      <select id="categoryFilter" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
-        <option value="ALL">ทุกหมวดหมู่ (All Categories)</option>
-        <option value="Office Computers & Servers">Office Computers & Servers</option>
-        <option value="POS Terminals & Printers">POS Terminals & Printers</option>
-        <option value="Spare Parts (POS & Printers)">Spare Parts (POS & Printers)</option>
-      </select>
-      <select id="locationFilter" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500 max-w-xs">
-        <option value="ALL">ทุกแผนก / สถานที่ (All Locations)</option>
-      </select>
-    </div>
+        <div class="flex items-center justify-between text-xs text-neutral-600 dark:text-zinc-400">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="rememberSession" class="rounded border-neutral-300 dark:border-zinc-700" />
+            <span>จดจำเซสชันในเบราว์เซอร์นี้ (ปิดเมื่อใช้เครื่องส่วนกลาง)</span>
+          </label>
+        </div>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="table-container overflow-x-auto max-h-[65vh]">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-200">
-            <tr>
-              <th class="py-3 px-3 font-semibold w-14">No.</th>
-              <th class="py-3 px-3 font-semibold">Location / แผนก</th>
-              <th class="py-3 px-3 font-semibold">Computer / Device Name</th>
-              <th class="py-3 px-3 font-semibold">IP Address</th>
-              <th class="py-3 px-3 font-semibold">OS / Type</th>
-              <th class="py-3 px-3 font-semibold">User / รายละเอียด</th>
-              <th class="py-3 px-3 font-semibold">Brand & Serial No.</th>
-              <th class="py-3 px-3 font-semibold">Spec (CPU / RAM / SSD)</th>
-              <th class="py-3 px-3 font-semibold text-center w-24">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100">
-            <tr>
-              <td colspan="9" class="py-12 text-center text-slate-400">
-                กำลังโหลดข้อมูลจาก Cloud Firestore...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-500 flex justify-between items-center">
-        <span id="showingCount">แสดง 0 รายการ</span>
-        <span>ซิงค์ข้อมูลอัตโนมัติแบบ Real-time • Project: twinpalms-it-inventory</span>
+        <p id="loginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium">
+          ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+        </p>
+
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full py-2.5 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold rounded-xl text-sm transition shadow-sm">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-neutral-200 dark:border-zinc-800 text-[11px] text-neutral-500 dark:text-zinc-400 flex justify-between">
+        <span>Web App Guard • Auto-Lock 15m</span>
+        <span>12 Excel Sheets (No Label)</span>
       </div>
     </div>
-  </main>
+  </div>
 
-  <!-- Modal: เพิ่ม / แก้ไขข้อมูลอุปกรณ์ -->
-  <div id="itemModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
-      <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center sticky top-0 bg-white z-10">
-        <h2 id="modalTitle" class="text-lg font-bold text-slate-800">เพิ่มข้อมูลอุปกรณ์ใหม่</h2>
-        <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- หน้าแอปพลิเคชันหลัก -->
+  <div id="appScreen" class="hidden">
+    <!-- Top Navbar -->
+    <header class="bg-white/95 dark:bg-zinc-900/85 backdrop-blur-md border-b border-neutral-200 dark:border-zinc-800/90 shadow-sm sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-neutral-900 dark:bg-zinc-100 text-white dark:text-zinc-950 p-2 rounded-xl shadow-sm">
+            <i data-lucide="monitor-smartphone" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg font-bold leading-tight tracking-tight">Twinpalms Phuket Computer and Accounts</h1>
+              <button type="button" onclick="openVersionModal()" title="ดูประวัติและจัดการเวอร์ชั่นระบบ"
+                class="px-2 py-0.5 text-xs font-mono font-semibold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80 dark:hover:bg-emerald-900/60 flex items-center gap-1 transition">
+                <i data-lucide="git-branch" class="w-3 h-3"></i>
+                <span id="currentVersionBadge">v7.1.0</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-neutral-500 dark:text-zinc-400">
+              <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="dbStatusText">กำลังเชื่อมต่อฐานข้อมูล...</span>
+              <span class="hidden sm:inline">•</span>
+              <span id="versionUpdatedText" class="hidden sm:inline">12 ชีทตรงตาม Excel</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- ปุ่มดูเวอร์ชั่น -->
+          <button type="button" onclick="openVersionModal()" title="ระบบเวอร์ชั่นและประวัติการอัปเดต"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="tag" class="w-4 h-4"></i> เวอร์ชั่น
+          </button>
+
+          <!-- ปุ่มซ่อน/แสดงรหัสผ่าน -->
+          <button type="button" onclick="toggleSecretMask()" id="maskToggleBtn" title="ซ่อนหรือแสดงข้อมูลรหัสผ่าน"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i id="maskToggleIcon" data-lucide="eye-off" class="w-4 h-4"></i>
+            <span id="maskToggleLabel" class="hidden sm:inline">ซ่อนรหัส</span>
+          </button>
+
+          <!-- ปุ่มล้างข้อมูล -->
+          <button type="button" onclick="openClearDataModal()" title="ล้างข้อมูลในระบบ (ต้องยืนยันรหัสผ่าน)"
+            class="px-3 py-1.5 bg-white hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> ล้างข้อมูล
+          </button>
+
+          <!-- ปุ่ม Backup & Restore -->
+          <button type="button" onclick="openBackupModal()" title="สำรองข้อมูลและกู้คืนข้อมูล (Backup / Restore)"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="database-backup" class="w-4 h-4"></i> Backup
+          </button>
+
+          <!-- ปุ่มอัปเดตล่าสุด -->
+          <button type="button" onclick="openActivityModal()" title="ดูรายการที่อัปเดตล่าสุด"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="history" class="w-4 h-4"></i> อัปเดตล่าสุด
+          </button>
+
+          <!-- ปุ่มสลับธีม -->
+          <button type="button" onclick="toggleTheme()" title="สลับธีมขาว / ดำ"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i id="navThemeIcon" data-lucide="moon" class="w-4 h-4"></i>
+            <span id="navThemeLabel" class="hidden sm:inline">ธีมดำ</span>
+          </button>
+
+          <!-- ปุ่ม Import Excel -->
+          <label title="นำเข้าไฟล์ Excel (.xlsx / .xls / .csv) จัดตรงตาม 12 ชีทในไฟล์ (ข้ามชีท Label)"
+            class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-xl text-sm font-medium flex items-center gap-1.5 cursor-pointer transition shadow-sm">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> นำเข้า Excel (.xlsx)
+            <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelUpload(event)" />
+          </label>
+
+          <!-- ปุ่ม Export Excel -->
+          <button type="button" onclick="exportToExcel()"
+            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> ส่งออก Excel
+          </button>
+
+          <!-- ปุ่มเพิ่มรายการใหม่ -->
+          <button type="button" onclick="openItemModal()"
+            class="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition shadow-sm">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มรายการ
+          </button>
+
+          <!-- ปุ่มล็อกหน้าจอ -->
+          <button type="button" onclick="handleLogout()" title="ล็อกหน้าจอทันที"
+            class="px-3 py-1.5 bg-white hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/80 rounded-xl text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-4 h-4"></i> ล็อก
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+
+      <!-- แถบสถานะการนำเข้าล่าสุด -->
+      <div id="importBanner" class="hidden bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-200 px-4 py-3 rounded-2xl text-xs sm:text-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+          <span id="importBannerText">นำเข้าข้อมูลสำเร็จ</span>
+        </div>
+        <button type="button" onclick="document.getElementById('importBanner').classList.add('hidden')" class="text-emerald-700 dark:text-emerald-300 hover:opacity-75">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm">
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 font-medium">รายการทั้งหมด</p>
+          <p id="statTotal" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm">
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 font-medium">ชีทที่มีข้อมูล (จาก 12 ชีท)</p>
+          <p id="statActiveSheets" class="text-2xl font-bold mt-1">0 / 12</p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm">
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 font-medium">คอมพิวเตอร์ / เครื่องพิมพ์ / UPS</p>
+          <p id="statHardware" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm">
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 font-medium">IP / อีเมล / เบอร์โทร / Login</p>
+          <p id="statAccountsNet" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm col-span-2 md:col-span-1">
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 font-medium">เวอร์ชั่นปัจจุบัน</p>
+          <p id="statVersion" class="text-lg font-bold mt-1.5 font-mono">v7.1.0</p>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white dark:bg-zinc-900/80 p-4 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-neutral-400 dark:text-zinc-500 absolute left-3.5 top-3"></i>
+          <input type="text" id="searchInput" oninput="renderTable()" placeholder="ค้นหาได้ทุกคอลัมน์: ชื่อเครื่อง, IP, ผู้ใช้, อีเมล, เบอร์โทร, Serial No., รุ่น, หมายเหตุ..."
+            class="w-full pl-10 pr-4 py-2 bg-neutral-50 dark:bg-zinc-950/90 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200 outline-none" />
+        </div>
+        <select id="categoryFilter" onchange="onCategoryFilterChange()"
+          class="px-3 py-2 bg-neutral-50 dark:bg-zinc-950/90 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200 max-w-xs">
+          <option value="ALL">ทุกชีท (ทั้ง 12 ชีท)</option>
+        </select>
+        <select id="locationFilter" onchange="renderTable()"
+          class="px-3 py-2 bg-neutral-50 dark:bg-zinc-950/90 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200 max-w-xs">
+          <option value="ALL">ทุกแผนก / สถานที่ (All)</option>
+        </select>
+        <button type="button" onclick="resetFilters()" title="ล้างตัวกรอง"
+          class="px-3 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-neutral-300 dark:border-zinc-700 rounded-xl text-sm flex items-center justify-center gap-1 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> ล้าง
+        </button>
+      </div>
+
+      <!-- 12 Sheets Switcher (ชื่อตรงกับ Excel ทั้ง 12 ชีท ไม่รวม Label) -->
+      <div class="bg-white dark:bg-zinc-900/80 p-3.5 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 dark:text-zinc-400">
+          <span class="font-semibold text-neutral-800 dark:text-zinc-200 flex items-center gap-1.5">
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+            12 ชีทตรงตามไฟล์ Excel (ไม่รวมชีท Label):
+          </span>
+          <span id="activeSheetSchemaNote">โหมด: รวมทั้ง 12 ชีท • คลิกเลือกชีทเพื่อดูคอลัมน์ตรงตามชีทนั้น</span>
+        </div>
+        <div id="sheetTabsBar" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-neutral-200 dark:border-zinc-800/90 shadow-sm overflow-hidden">
+        <div class="table-container overflow-x-auto max-h-[65vh]">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead id="tableHead" class="bg-neutral-100 dark:bg-zinc-950 text-neutral-800 dark:text-zinc-200 sticky top-0 z-10 border-b border-neutral-200 dark:border-zinc-800">
+              <!-- สร้างหัวตารางตามชีทที่เลือก -->
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-neutral-200 dark:divide-zinc-800/80">
+              <tr>
+                <td colspan="9" class="py-12 text-center text-neutral-400 dark:text-zinc-500">
+                  กำลังโหลดข้อมูล...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="bg-neutral-50 dark:bg-zinc-950/70 px-4 py-2.5 border-t border-neutral-200 dark:border-zinc-800/90 text-xs text-neutral-500 dark:text-zinc-400 flex flex-wrap justify-between items-center gap-2">
+          <span id="showingCount">แสดง 0 รายการ</span>
+          <span id="backupMetaText">คลิกที่ชื่อรายการหรือปุ่มตาเพื่อดูข้อมูลครบทุกคอลัมน์ • ล็อกอัตโนมัติ 15 นาที</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: เพิ่ม / แก้ไขข้อมูล -->
+  <div id="itemModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-neutral-200 dark:border-zinc-800 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="px-6 py-4 border-b border-neutral-200 dark:border-zinc-800 flex justify-between items-center sticky top-0 bg-white dark:bg-zinc-900 z-10">
+        <div>
+          <h2 id="modalTitle" class="text-lg font-bold">เพิ่มข้อมูลใหม่</h2>
+          <p id="modalSubtitle" class="text-xs text-neutral-500 dark:text-zinc-400">กรอกข้อมูลให้ตรงกับคอลัมน์ของชีท</p>
+        </div>
+        <button type="button" onclick="closeItemModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="itemForm" onsubmit="saveItem(event)" class="p-6 space-y-4 text-sm">
         <input type="hidden" id="editDocId" />
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">หมวดหมู่ (Category)</label>
-            <select id="f_category" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
-              <option value="Office Computers & Servers">Office Computers & Servers</option>
-              <option value="POS Terminals & Printers">POS Terminals & Printers</option>
-              <option value="Spare Parts (POS & Printers)">Spare Parts (POS & Printers)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">ลำดับ (No.)</label>
-            <input type="text" id="f_no" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น 1 หรือ *" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">แผนก / สถานที่ (Location) *</label>
-            <input type="text" id="f_location" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น Accounting Office" />
-          </div>
+
+        <div>
+          <label class="block font-medium mb-1">ชีท (12 ชีทในไฟล์ Excel) *</label>
+          <select id="f_sheet" onchange="rebuildDynamicFormFields()" class="w-full px-3 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl outline-none"></select>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">ชื่อเครื่อง (Computer Name) *</label>
-            <input type="text" id="f_computerName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น AC-MANAGER" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">IP Address</label>
-            <input type="text" id="f_ipAddress" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น 192.168.2.82 หรือ DHCP" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">OS Version / ประเภทเครื่อง</label>
-            <input type="text" id="f_osVersion" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น 11-64B Pro / Thermal Printer" />
-          </div>
+        <div id="dynamicFormGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div id="extraFieldsSection" class="hidden pt-3 border-t border-neutral-200 dark:border-zinc-800 space-y-2">
+          <div class="text-xs font-semibold text-neutral-600 dark:text-zinc-300">คอลัมน์เพิ่มเติมจากไฟล์ Excel:</div>
+          <div id="extraFieldsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">ผู้ใช้งาน (User Name)</label>
-            <input type="text" id="f_userName" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">ตำแหน่ง / รายละเอียด (Descriptions)</label>
-            <input type="text" id="f_descriptions" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Office Version / วันที่อัปเดต</label>
-            <input type="text" id="f_ofVersion" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น 2019" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">ยี่ห้อ / รุ่น (Brand)</label>
-            <input type="text" id="f_brand" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Serial No.</label>
-            <input type="text" id="f_serialNo" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">วันที่สั่งซื้อ (Order on)</label>
-            <input type="text" id="f_orderOn" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="DD-MM-YYYY" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">AntiVirus / รุ่นเครื่องพิมพ์</label>
-            <input type="text" id="f_antiVirus" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">CPU</label>
-            <input type="text" id="f_cpu" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Memory / HDD</label>
-            <input type="text" id="f_memoryHdd" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Lan Card</label>
-            <input type="text" id="f_lanCard" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Sound Card</label>
-            <input type="text" id="f_soundCard" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">VGA Card</label>
-            <input type="text" id="f_vgaCard" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-          </div>
-        </div>
-
-        <div class="pt-4 border-t border-slate-200 flex justify-end gap-2">
-          <button type="button" onclick="closeItemModal()" class="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">บันทึกข้อมูลลง Firestore</button>
+        <div class="pt-4 border-t border-neutral-200 dark:border-zinc-800 flex justify-end gap-2">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 border border-neutral-300 dark:border-zinc-700 rounded-xl hover:bg-neutral-100 dark:hover:bg-zinc-800">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold rounded-xl">บันทึกข้อมูล</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Firebase SDK (Modular v10) -->
+  <!-- Modal: ดูรายละเอียดแบบเต็ม -->
+  <div id="detailModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-neutral-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl p-6 space-y-4">
+      <div class="flex justify-between items-start border-b border-neutral-200 dark:border-zinc-800 pb-3">
+        <div>
+          <span id="d_category" class="text-xs px-2.5 py-0.5 rounded-lg bg-neutral-100 dark:bg-zinc-800 text-neutral-700 dark:text-zinc-300 font-medium"></span>
+          <h2 id="d_computerName" class="text-xl font-bold mt-1.5"></h2>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="d_grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+      <div class="pt-3 border-t border-neutral-200 dark:border-zinc-800 flex justify-end gap-2">
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 border border-neutral-300 dark:border-zinc-700 rounded-xl text-sm">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ระบบเวอร์ชั่นของเว็บ -->
+  <div id="versionModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-neutral-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex justify-between items-center border-b border-neutral-200 dark:border-zinc-800 pb-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="git-branch" class="w-5 h-5"></i> ระบบเวอร์ชั่นของเว็บ (Web Version Control)
+          </h2>
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">ตรวจสอบเวอร์ชั่นปัจจุบัน บันทึกหมายเหตุเวอร์ชั่น หรือเพิ่มเวอร์ชั่นใหม่</p>
+        </div>
+        <button type="button" onclick="closeVersionModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-neutral-50 dark:bg-zinc-950 border border-neutral-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs text-neutral-500 dark:text-zinc-400">เวอร์ชั่นปัจจุบันของระบบ</div>
+          <div id="modalCurrentVersion" class="text-2xl font-bold font-mono mt-0.5">v7.1.0</div>
+          <div id="modalVersionMeta" class="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">อัปเดตล่าสุด: -</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="bumpVersion('patch')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-200 hover:bg-neutral-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition">
+            + Patch
+          </button>
+          <button type="button" onclick="bumpVersion('minor')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 transition">
+            + Minor
+          </button>
+        </div>
+      </div>
+
+      <form onsubmit="saveCustomVersion(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">เลขเวอร์ชั่น</label>
+            <input type="text" id="customVersionInput" required placeholder="เช่น v7.2.0"
+              class="w-full px-3 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl font-mono text-sm outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium mb-1">บันทึกการเปลี่ยนแปลง (Release Note)</label>
+            <input type="text" id="customVersionNoteInput" placeholder="เช่น นำเข้าข้อมูล Excel 12 ชีทครบถ้วน"
+              class="w-full px-3 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl text-sm outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold rounded-xl text-xs transition">
+            บันทึกเวอร์ชั่นใหม่
+          </button>
+        </div>
+      </form>
+
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-neutral-700 dark:text-zinc-300">ประวัติเวอร์ชั่น (Version History):</div>
+        <div id="versionHistoryList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ประวัติการอัปเดตล่าสุด -->
+  <div id="activityModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-neutral-200 dark:border-zinc-800 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto shadow-2xl p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-neutral-200 dark:border-zinc-800 pb-3">
+        <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="history" class="w-5 h-5"></i> รายการที่แก้ไข/อัปเดตล่าสุด</h2>
+        <button type="button" onclick="closeActivityModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="activityList" class="space-y-2.5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Backup & Restore ข้อมูล -->
+  <div id="backupModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-neutral-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex justify-between items-center border-b border-neutral-200 dark:border-zinc-800 pb-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="database-backup" class="w-5 h-5"></i> สำรองข้อมูล & กู้คืนข้อมูล (Backup / Restore)
+          </h2>
+          <p class="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">ดาวน์โหลดไฟล์สำรอง (.json / .xlsx) หรือกู้คืนข้อมูลกลับเข้าฐานข้อมูล</p>
+        </div>
+        <button type="button" onclick="closeBackupModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onclick="downloadJsonBackup()"
+          class="p-4 rounded-xl bg-neutral-50 hover:bg-neutral-100 dark:bg-zinc-950 dark:hover:bg-zinc-800/80 border border-neutral-200 dark:border-zinc-800 text-left space-y-1 transition">
+          <div class="flex items-center gap-2 font-semibold text-sm">
+            <i data-lucide="file-json" class="w-4 h-4"></i> ดาวน์โหลด Backup (.json)
+          </div>
+          <p class="text-xs text-neutral-500 dark:text-zinc-400">สำรองข้อมูลทั้งหมดพร้อมโครงสร้างชีทและประวัติเวอร์ชั่น</p>
+        </button>
+
+        <button type="button" onclick="exportToExcel()"
+          class="p-4 rounded-xl bg-neutral-50 hover:bg-neutral-100 dark:bg-zinc-950 dark:hover:bg-zinc-800/80 border border-neutral-200 dark:border-zinc-800 text-left space-y-1 transition">
+          <div class="flex items-center gap-2 font-semibold text-sm">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ดาวน์โหลด Backup (.xlsx)
+          </div>
+          <p class="text-xs text-neutral-500 dark:text-zinc-400">ส่งออกแยกตาม 12 ชีทตรงตามชื่อชีทใน Excel</p>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-neutral-50 dark:bg-zinc-950 border border-neutral-200 dark:border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold text-sm">กู้คืนจากไฟล์ Backup (.json)</div>
+            <p id="lastBackupInfo" class="text-xs text-neutral-500 dark:text-zinc-400">ยังไม่เคยดาวน์โหลด Backup ในเครื่องนี้</p>
+          </div>
+          <label class="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="upload" class="w-4 h-4"></i> เลือกไฟล์ .json
+            <input type="file" id="restoreJsonInput" accept=".json" class="hidden" onchange="restoreFromJsonBackup(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-neutral-200 dark:border-zinc-800 flex justify-end">
+        <button type="button" onclick="closeBackupModal()" class="px-4 py-2 border border-neutral-300 dark:border-zinc-700 rounded-xl text-sm">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ยืนยันรหัสผ่านก่อนล้างข้อมูล -->
+  <div id="clearDataModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-900/80 rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-neutral-200 dark:border-zinc-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-rose-600 dark:text-rose-400">ยืนยันการล้างข้อมูล</h2>
+            <p class="text-xs text-neutral-500 dark:text-zinc-400">การลบข้อมูลจะมีผลกับฐานข้อมูลทันที ไม่สามารถย้อนกลับได้</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeClearDataModal()" class="text-neutral-400 hover:text-neutral-700 dark:text-zinc-400 dark:hover:text-zinc-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="clearDataForm" onsubmit="executeClearData(event)" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-medium mb-1">ขอบเขตที่ต้องการลบ</label>
+          <select id="clearScopeSelect" class="w-full px-3 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl outline-none">
+            <option value="__ALL__">ล้างข้อมูลทั้งหมดในระบบ</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-medium mb-1">กรอกรหัสผ่านเพื่อยืนยัน</label>
+          <input type="password" id="clearConfirmPassword" required autocomplete="off" placeholder="กรอกรหัสผ่านยืนยัน"
+            class="w-full px-3.5 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <p id="clearDataError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium"></p>
+
+        <div id="clearDataProgress" class="text-xs text-neutral-500 dark:text-zinc-400 hidden"></div>
+
+        <div class="pt-2 border-t border-neutral-200 dark:border-zinc-800 flex justify-end gap-2">
+          <button type="button" onclick="closeClearDataModal()" id="cancelClearBtn"
+            class="px-4 py-2 border border-neutral-300 dark:border-zinc-700 rounded-xl hover:bg-neutral-100 dark:hover:bg-zinc-800">ยกเลิก</button>
+          <button type="submit" id="confirmClearBtn"
+            class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl transition">ยืนยันล้างข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Modular v10) + ระบบ 12 ชีทตรงตามไฟล์ Excel (ไม่รวม Label) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
@@ -262,311 +530,336 @@
     try { getAnalytics(app); } catch (e) {}
     const db = getFirestore(app);
 
-    let allRecords = [];
+    const AUTH_USER = "admin";
+    const AUTH_PASS = "Vae@2517";
+    const SESSION_TOKEN_KEY = "twinpalms_web_auth_v3";
+    const THEME_STORAGE_KEY = "twinpalms_it_theme_v1";
+    const LAST_BACKUP_KEY = "twinpalms_it_last_backup_v1";
+    const VERSION_STORAGE_KEY = "twinpalms_it_version_state_v1";
+    const IDLE_LOCK_MS = 15 * 60 * 1000;
     const COLLECTION_NAME = "computer_inventory";
 
-    function initRealtimeSync() {
-      const dot = document.getElementById("dbStatusDot");
-      const text = document.getElementById("dbStatusText");
-
-      dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-      text.textContent = `เชื่อมต่อ Firestore สำเร็จ (${firebaseConfig.projectId}) • Real-time Sync`;
-
-      onSnapshot(collection(db, COLLECTION_NAME), (snapshot) => {
-        allRecords = [];
-        snapshot.forEach((docSnap) => {
-          allRecords.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        allRecords.sort((a, b) => (a.orderIndex ?? 9999) - (b.orderIndex ?? 9999));
-        updateFiltersAndStats();
-        renderTable();
-      }, (err) => {
-        console.error(err);
-        dot.className = "w-2 h-2 rounded-full bg-rose-500";
-        text.textContent = "เกิดข้อผิดพลาดในการซิงค์: " + err.message;
-      });
-    }
-
-    function updateFiltersAndStats() {
-      document.getElementById("statTotal").textContent = allRecords.length;
-      document.getElementById("statOffice").textContent = allRecords.filter(r => r.category === "Office Computers & Servers").length;
-      document.getElementById("statPos").textContent = allRecords.filter(r => r.category === "POS Terminals & Printers").length;
-      document.getElementById("statSpare").textContent = allRecords.filter(r => r.category?.includes("Spare") || r.location?.includes("ซ่อม")).length;
-
-      const locSelect = document.getElementById("locationFilter");
-      const currentVal = locSelect.value;
-      const locations = [...new Set(allRecords.map(r => r.location).filter(Boolean))].sort();
-      locSelect.innerHTML = `<option value="ALL">ทุกแผนก / สถานที่ (${locations.length})</option>` +
-        locations.map(loc => `<option value="${escapeHtml(loc)}">${escapeHtml(loc)}</option>`).join("");
-      locSelect.value = locations.includes(currentVal) ? currentVal : "ALL";
-    }
-
-    window.renderTable = function() {
-      const q = document.getElementById("searchInput").value.toLowerCase().trim();
-      const cat = document.getElementById("categoryFilter").value;
-      const loc = document.getElementById("locationFilter").value;
-
-      const filtered = allRecords.filter(item => {
-        if (cat !== "ALL" && item.category !== cat) return false;
-        if (loc !== "ALL" && item.location !== loc) return false;
-        if (!q) return true;
-        const searchable = [
-          item.no, item.location, item.computerName, item.ipAddress,
-          item.osVersion, item.userName, item.descriptions, item.brand, item.serialNo, item.cpu
-        ].join(" ").toLowerCase();
-        return searchable.includes(q);
-      });
-
-      const tbody = document.getElementById("tableBody");
-      document.getElementById("showingCount").textContent = `แสดง ${filtered.length} จากทั้งหมด ${allRecords.length} รายการ`;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ไม่พบข้อมูล หรือกดปุ่ม <b>"นำเข้า Excel (.xlsx)"</b> เพื่ออัปโหลดไฟล์</td></tr>`;
-        return;
+    // =========================================================================
+    // 12 ชีทตรงตามไฟล์ Excel "Twinpalms Phuket Computer and Accounts -Vae.xlsx" (ไม่รวม Label)
+    // =========================================================================
+    const EXCEL_SHEETS = [
+      {
+        name: "Computer Record List",
+        kind: "hardware",
+        columns: ["No", "Location", "Computer Name", "OS Version", "IP Address", "OF Version", "AntiVirus", "Descriptions", "User Name", "Brand", "Serial No.", "Order on", "CPU", "Memory / HDD", "Lan Card", "Sound Card", "VGA Card"],
+        tableCols: [
+          { key: "No", label: "No", width: "w-14", mono: true },
+          { key: "Location", label: "Location" },
+          { key: "Computer Name", label: "Computer Name", primary: true },
+          { key: "IP Address", label: "IP Address", mono: true },
+          { key: "OS Version", label: "OS Version" },
+          { key: "User Name", label: "User Name" },
+          { key: "Descriptions", label: "Descriptions" },
+          { key: "Brand", label: "Brand / Serial No." },
+          { key: "CPU", label: "CPU / Memory / HDD" }
+        ]
+      },
+      {
+        name: "Printer Record List",
+        kind: "hardware",
+        columns: ["No.", "Location/ In Hotel", "Printer Model", "Serial No.", "IP Address", "Onwner", "Monthly/baht", "B&W/baht", "Color A4/baht", "Color A3/baht", "End of Contract", "Web Access Infor", "Mac Address", "Note"],
+        tableCols: [
+          { key: "No.", label: "No.", width: "w-14", mono: true },
+          { key: "Location/ In Hotel", label: "Location/ In Hotel" },
+          { key: "Printer Model", label: "Printer Model", primary: true },
+          { key: "IP Address", label: "IP Address", mono: true },
+          { key: "Serial No.", label: "Serial No.", mono: true },
+          { key: "Onwner", label: "Onwner" },
+          { key: "Monthly/baht", label: "Monthly/baht", mono: true },
+          { key: "End of Contract", label: "End of Contract", mono: true },
+          { key: "Web Access Infor", label: "Web Access Infor", secret: true }
+        ]
+      },
+      {
+        name: "Local IP Address 0",
+        kind: "network",
+        columns: ["IP Number", "Computer Name", "IP Number_2", "Computer Name_2", "Note"],
+        tableCols: [
+          { key: "IP Number", label: "IP Number", mono: true },
+          { key: "Computer Name", label: "Computer Name", primary: true },
+          { key: "IP Number_2", label: "IP Number (คู่)", mono: true },
+          { key: "Computer Name_2", label: "Computer Name (คู่)" },
+          { key: "Note", label: "Note" }
+        ]
+      },
+      {
+        name: "Local IP Address 2",
+        kind: "network",
+        columns: ["IP No.", "Computer Name", "IP No._2", "Computer Name_2", "Note"],
+        tableCols: [
+          { key: "IP No.", label: "IP No.", mono: true },
+          { key: "Computer Name", label: "Computer Name", primary: true },
+          { key: "IP No._2", label: "IP No. (คู่)", mono: true },
+          { key: "Computer Name_2", label: "Computer Name (คู่)" },
+          { key: "Note", label: "Note" }
+        ]
+      },
+      {
+        name: "Email Accounts",
+        kind: "account",
+        columns: ["Item", "E-mail Address", "Password", "Name - Lastname", "Notes"],
+        tableCols: [
+          { key: "Item", label: "Item", width: "w-16", mono: true },
+          { key: "E-mail Address", label: "E-mail Address", primary: true, mono: true },
+          { key: "Password", label: "Password", secret: true, mono: true },
+          { key: "Name - Lastname", label: "Name - Lastname" },
+          { key: "Notes", label: "Notes" }
+        ]
+      },
+      {
+        name: "Tel Info",
+        kind: "account",
+        columns: ["Position", "Name", "Surname", "Nickname", "Tel.", "Contact N.", "E-mail"],
+        tableCols: [
+          { key: "Position", label: "Position" },
+          { key: "Name", label: "Name", primary: true },
+          { key: "Surname", label: "Surname" },
+          { key: "Nickname", label: "Nickname" },
+          { key: "Tel.", label: "Tel.", mono: true },
+          { key: "Contact N.", label: "Contact N.", mono: true },
+          { key: "E-mail", label: "E-mail", mono: true }
+        ]
+      },
+      {
+        name: "Support No",
+        kind: "account",
+        columns: ["Company", "Name", "Tel. No.", "Email", "Notes"],
+        tableCols: [
+          { key: "Company", label: "Company", primary: true },
+          { key: "Name", label: "Name" },
+          { key: "Tel. No.", label: "Tel. No.", mono: true },
+          { key: "Email", label: "Email", mono: true },
+          { key: "Notes", label: "Notes" }
+        ]
+      },
+      {
+        name: "UPS APC Info",
+        kind: "hardware",
+        columns: ["Item", "Model", "Serial No.", "Location"],
+        tableCols: [
+          { key: "Item", label: "Item", width: "w-16", mono: true },
+          { key: "Model", label: "Model", primary: true },
+          { key: "Serial No.", label: "Serial No.", mono: true },
+          { key: "Location", label: "Location" }
+        ]
+      },
+      {
+        name: "Login Account",
+        kind: "account",
+        columns: ["Decriptions", "User Login", "Password", "IP Address"],
+        tableCols: [
+          { key: "Decriptions", label: "Decriptions", primary: true },
+          { key: "User Login", label: "User Login", mono: true },
+          { key: "Password", label: "Password", secret: true, mono: true },
+          { key: "IP Address", label: "IP Address", mono: true }
+        ]
+      },
+      {
+        name: "Old Mail",
+        kind: "account",
+        columns: ["Item", "E-mail Address", "Password", "Name - Lastname", "Notes"],
+        tableCols: [
+          { key: "Item", label: "Item", width: "w-16", mono: true },
+          { key: "E-mail Address", label: "E-mail Address", primary: true, mono: true },
+          { key: "Password", label: "Password", secret: true, mono: true },
+          { key: "Name - Lastname", label: "Name - Lastname" },
+          { key: "Notes", label: "Notes" }
+        ]
+      },
+      {
+        name: "Old Mail2",
+        kind: "account",
+        columns: ["Item", "E-mail Address", "Password", "Name - Lastname", "Notes"],
+        tableCols: [
+          { key: "Item", label: "Item", width: "w-16", mono: true },
+          { key: "E-mail Address", label: "E-mail Address", primary: true, mono: true },
+          { key: "Password", label: "Password", secret: true, mono: true },
+          { key: "Name - Lastname", label: "Name - Lastname" },
+          { key: "Notes", label: "Notes" }
+        ]
+      },
+      {
+        name: "Old Computer Record",
+        kind: "hardware",
+        columns: ["No", "Location", "Computer Name", "OS Version", "IP Address", "OF Version", "AntiVirus", "Descriptions", "User Name", "Brand", "Serial No.", "Order on", "CPU", "Memory / HDD", "Lan Card", "Sound Card", "VGA Card"],
+        tableCols: [
+          { key: "No", label: "No", width: "w-14", mono: true },
+          { key: "Location", label: "Location" },
+          { key: "Computer Name", label: "Computer Name", primary: true },
+          { key: "IP Address", label: "IP Address", mono: true },
+          { key: "OS Version", label: "OS Version" },
+          { key: "User Name", label: "User Name" },
+          { key: "Descriptions", label: "Descriptions" },
+          { key: "Brand", label: "Brand / Serial No." },
+          { key: "CPU", label: "CPU / Memory / HDD" }
+        ]
       }
+    ];
 
-      tbody.innerHTML = filtered.map(item => {
-        const isRepair = (item.location + item.computerName + item.descriptions).includes("ซ่อม") || item.computerName === "Out of Order";
-        const rowClass = isRepair ? "bg-rose-50/70 hover:bg-rose-100/70" : "hover:bg-blue-50/50";
-        return `
-          <tr class="${rowClass} transition">
-            <td class="py-2.5 px-3 text-slate-500 font-mono text-xs">${escapeHtml(item.no || "-")}</td>
-            <td class="py-2.5 px-3">
-              <div class="font-medium text-slate-800">${escapeHtml(item.location || "-")}</div>
-              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${escapeHtml(item.category || "")}</span>
-            </td>
-            <td class="py-2.5 px-3 font-semibold text-blue-700">${escapeHtml(item.computerName || "-")}</td>
-            <td class="py-2.5 px-3 font-mono text-xs">
-              <span class="px-2 py-0.5 rounded-full ${item.ipAddress === 'DHCP' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
-                ${escapeHtml(item.ipAddress || "-")}
-              </span>
-            </td>
-            <td class="py-2.5 px-3 text-xs text-slate-700">${escapeHtml(item.osVersion || "-")}</td>
-            <td class="py-2.5 px-3 text-xs">
-              <div class="font-semibold text-slate-800">${escapeHtml(item.userName || "-")}</div>
-              <div class="text-slate-500">${escapeHtml(item.descriptions || "")}</div>
-            </td>
-            <td class="py-2.5 px-3 text-xs">
-              <div class="text-slate-800">${escapeHtml(item.brand || "-")}</div>
-              <div class="font-mono text-slate-500">S/N: ${escapeHtml(item.serialNo || "-")}</div>
-            </td>
-            <td class="py-2.5 px-3 text-xs text-slate-600">
-              <div>${escapeHtml(item.cpu || "-")}</div>
-              <div class="text-slate-400">${escapeHtml(item.memoryHdd || "")}</div>
-            </td>
-            <td class="py-2.5 px-3 text-center">
-              <div class="flex items-center justify-center gap-1">
-                <button onclick="openItemModal('${item.id}')" title="แก้ไข" class="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg transition">
-                  <i data-lucide="edit-3" class="w-4 h-4"></i>
-                </button>
-                <button onclick="deleteItem('${item.id}', '${escapeHtml(item.computerName)}')" title="ลบ" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+    let activeSheetName = "ALL";
+    let allRecords = [];
+    let isSyncStarted = false;
+    let maskSecrets = true;
+    let failedAttempts = 0;
+    let lockoutUntil = 0;
+    let idleTimer = null;
+
+    function getSheetConfig(name) {
+      if (!name) return EXCEL_SHEETS[0];
+      const exact = EXCEL_SHEETS.find(s => s.name.toLowerCase() === String(name).trim().toLowerCase());
+      if (exact) return exact;
+      const n = String(name).trim().toLowerCase();
+      if (n.includes("printer")) return getSheetConfig("Printer Record List");
+      if (n.includes("ip") && n.includes("0")) return getSheetConfig("Local IP Address 0");
+      if (n.includes("ip") && n.includes("2")) return getSheetConfig("Local IP Address 2");
+      if (n.includes("old") && n.includes("mail2")) return getSheetConfig("Old Mail2");
+      if (n.includes("old") && n.includes("mail")) return getSheetConfig("Old Mail");
+      if (n.includes("mail") || n.includes("email")) return getSheetConfig("Email Accounts");
+      if (n.includes("tel")) return getSheetConfig("Tel Info");
+      if (n.includes("support")) return getSheetConfig("Support No");
+      if (n.includes("ups") || n.includes("apc")) return getSheetConfig("UPS APC Info");
+      if (n.includes("login")) return getSheetConfig("Login Account");
+      if (n.includes("old") && n.includes("computer")) return getSheetConfig("Old Computer Record");
+      if (n.includes("computer")) return getSheetConfig("Computer Record List");
+      return EXCEL_SHEETS[0];
+    }
+
+    function isIgnoredLabelSheet(sheetName) {
+      const n = String(sheetName || "").trim().toLowerCase();
+      return n === "label" || n === "labels";
+    }
+
+    // =========================================================================
+    // ระบบเวอร์ชั่นของเว็บ
+    // =========================================================================
+    function loadVersionState() {
+      try {
+        const raw = localStorage.getItem(VERSION_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.currentVersion) return parsed;
+        }
+      } catch (e) {}
+      return {
+        currentVersion: "v7.1.0",
+        updatedAt: new Date().toISOString(),
+        lastNote: "ตั้งชื่อ 12 ชีทตรงตามไฟล์ Excel ผูกคอลัมน์ตรงตามชีท และเปลี่ยนชื่อหน้าล็อกอิน",
+        history: [
+          {
+            version: "v7.1.0",
+            date: new Date().toISOString(),
+            note: "ตั้งชื่อ 12 ชีทตรงตาม Excel (ไม่รวม Label) ผูกคอลัมน์ข้อมูลตรงตามแต่ละชีท และเปลี่ยนชื่อหน้าล็อกอินเป็น Twinpalms Phuket Computer and Accounts"
+          }
+        ]
+      };
+    }
+
+    let versionState = loadVersionState();
+
+    function persistVersionState() {
+      try { localStorage.setItem(VERSION_STORAGE_KEY, JSON.stringify(versionState)); } catch (e) {}
+      renderVersionUI();
+    }
+
+    function parseSemver(vStr) {
+      const clean = String(vStr || "v7.1.0").replace(/^v/i, "");
+      const parts = clean.split(".").map(n => parseInt(n, 10));
+      return [
+        Number.isFinite(parts[0]) ? parts[0] : 7,
+        Number.isFinite(parts[1]) ? parts[1] : 1,
+        Number.isFinite(parts[2]) ? parts[2] : 0
+      ];
+    }
+
+    function recordVersionChange(newVer, note) {
+      const formattedVer = newVer.startsWith("v") ? newVer : `v${newVer}`;
+      const nowIso = new Date().toISOString();
+      versionState.currentVersion = formattedVer;
+      versionState.updatedAt = nowIso;
+      versionState.lastNote = note || `อัปเดตเป็น ${formattedVer}`;
+      versionState.history = [
+        { version: formattedVer, date: nowIso, note: versionState.lastNote },
+        ...(versionState.history || [])
+      ].slice(0, 30);
+      persistVersionState();
+    }
+
+    function bumpVersion(type, customNote = "") {
+      const [maj, min, pat] = parseSemver(versionState.currentVersion);
+      let nextVer = "";
+      if (type === "major") nextVer = `v${maj + 1}.0.0`;
+      else if (type === "minor") nextVer = `v${maj}.${min + 1}.0`;
+      else nextVer = `v${maj}.${min}.${pat + 1}`;
+      const note = customNote || (type === "minor" ? "นำเข้าข้อมูล Excel ชุดใหม่" : "แก้ไขข้อมูลในระบบ");
+      recordVersionChange(nextVer, note);
+    }
+
+    function renderVersionUI() {
+      const ver = versionState.currentVersion || "v7.1.0";
+      const badgeEl = document.getElementById("currentVersionBadge");
+      const loginBadgeEl = document.getElementById("loginVersionBadge");
+      const statVerEl = document.getElementById("statVersion");
+      const modalVerEl = document.getElementById("modalCurrentVersion");
+      const modalMetaEl = document.getElementById("modalVersionMeta");
+      const verUpdatedTextEl = document.getElementById("versionUpdatedText");
+      const customInput = document.getElementById("customVersionInput");
+
+      if (badgeEl) badgeEl.textContent = ver;
+      if (loginBadgeEl) loginBadgeEl.textContent = ver;
+      if (statVerEl) statVerEl.textContent = ver;
+      if (modalVerEl) modalVerEl.textContent = ver;
+      if (customInput && !customInput.value) customInput.value = ver;
+
+      const dateStr = versionState.updatedAt ? new Date(versionState.updatedAt).toLocaleString("th-TH") : "-";
+      if (modalMetaEl) modalMetaEl.textContent = `อัปเดตล่าสุด: ${dateStr} • ${versionState.lastNote || ""}`;
+      if (verUpdatedTextEl) verUpdatedTextEl.textContent = `เวอร์ชั่น ${ver} • 12 ชีทตรง Excel`;
+
+      const histEl = document.getElementById("versionHistoryList");
+      if (histEl) {
+        const list = versionState.history || [];
+        histEl.innerHTML = list.length
+          ? list.map((h, idx) => `
+              <div class="p-2.5 rounded-xl border ${idx === 0 ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-neutral-200 dark:border-zinc-800 bg-neutral-50 dark:bg-zinc-950/60"} flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-mono font-bold text-neutral-900 dark:text-zinc-100">${escapeHtml(h.version)} ${idx === 0 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-sans">ปัจจุบัน</span>' : ""}</div>
+                  <div class="text-neutral-600 dark:text-zinc-300 mt-0.5">${escapeHtml(h.note || "-")}</div>
+                </div>
+                <div class="text-[11px] text-neutral-400 dark:text-zinc-500 shrink-0">${h.date ? new Date(h.date).toLocaleString("th-TH") : ""}</div>
               </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
-      lucide.createIcons();
-    };
+            `).join("")
+          : `<p class="text-neutral-400">ยังไม่มีประวัติเวอร์ชั่น</p>`;
+      }
+    }
 
-    window.saveItem = async function(e) {
+    window.openVersionModal = () => {
+      renderVersionUI();
+      const el = document.getElementById("versionModal");
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    };
+    window.closeVersionModal = () => {
+      const el = document.getElementById("versionModal");
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    };
+    window.bumpVersion = (type) => bumpVersion(type);
+    window.saveCustomVersion = (e) => {
       e.preventDefault();
-      const docId = document.getElementById("editDocId").value;
-      const payload = {
-        category: document.getElementById("f_category").value,
-        no: document.getElementById("f_no").value.trim(),
-        location: document.getElementById("f_location").value.trim(),
-        computerName: document.getElementById("f_computerName").value.trim(),
-        ipAddress: document.getElementById("f_ipAddress").value.trim(),
-        osVersion: document.getElementById("f_osVersion").value.trim(),
-        userName: document.getElementById("f_userName").value.trim(),
-        descriptions: document.getElementById("f_descriptions").value.trim(),
-        ofVersion: document.getElementById("f_ofVersion").value.trim(),
-        brand: document.getElementById("f_brand").value.trim(),
-        serialNo: document.getElementById("f_serialNo").value.trim(),
-        orderOn: document.getElementById("f_orderOn").value.trim(),
-        antiVirus: document.getElementById("f_antiVirus").value.trim(),
-        cpu: document.getElementById("f_cpu").value.trim(),
-        memoryHdd: document.getElementById("f_memoryHdd").value.trim(),
-        lanCard: document.getElementById("f_lanCard").value.trim(),
-        soundCard: document.getElementById("f_soundCard").value.trim(),
-        vgaCard: document.getElementById("f_vgaCard").value.trim(),
-        updatedAt: new Date().toISOString()
-      };
-
-      try {
-        if (docId) {
-          await updateDoc(doc(db, COLLECTION_NAME, docId), payload);
-        } else {
-          payload.orderIndex = allRecords.length;
-          await addDoc(collection(db, COLLECTION_NAME), payload);
-        }
-        closeItemModal();
-      } catch (err) {
-        alert("บันทึกไม่สำเร็จ: " + err.message);
-      }
+      const v = document.getElementById("customVersionInput").value.trim();
+      const n = document.getElementById("customVersionNoteInput").value.trim();
+      if (!v) return;
+      recordVersionChange(v, n || `อัปเดตเป็น ${v}`);
+      document.getElementById("customVersionNoteInput").value = "";
     };
 
-    window.deleteItem = async function(id, name) {
-      if (!confirm(`ยืนยันการลบรายการ "${name}" ใช่หรือไม่?`)) return;
-      try {
-        await deleteDoc(doc(db, COLLECTION_NAME, id));
-      } catch (err) {
-        alert("ลบไม่สำเร็จ: " + err.message);
-      }
-    };
-
-    window.handleExcelUpload = function(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-
-        let currentCategory = "Office Computers & Servers";
-        const parsed = [];
-
-        rows.forEach((row) => {
-          const no = String(row["No"] ?? "").trim();
-          const loc = String(row["Location"] ?? "").trim();
-          const name = String(row["Computer Name"] ?? "").trim();
-          const osVer = String(row["OS Version"] ?? "").trim();
-          const ip = String(row["IP Address"] ?? "").trim();
-
-          if (loc.includes("POS Terminals and Printer Devices")) {
-            currentCategory = "POS Terminals & Printers";
-            return;
-          }
-          if (loc.includes("Spare Part POS")) {
-            currentCategory = "Spare Parts (POS & Printers)";
-            return;
-          }
-          if (name.includes("** POS Devices **") || (!loc && !name && !osVer)) return;
-          if ((loc.startsWith("***") && !name) || (loc === "*" && name === "*")) return;
-          if (loc.includes("Last Update On") || loc.includes("Date:")) return;
-
-          parsed.push({
-            orderIndex: parsed.length,
-            category: currentCategory,
-            no,
-            location: loc,
-            computerName: name,
-            osVersion: osVer,
-            ipAddress: ip,
-            ofVersion: String(row["OF Version"] ?? "").trim(),
-            antiVirus: String(row["AntiVirus"] ?? "").trim(),
-            descriptions: String(row["Descriptions"] ?? "").trim(),
-            userName: String(row["User Name"] ?? "").trim(),
-            brand: String(row["Brand"] ?? "").trim(),
-            serialNo: String(row["Serial No."] ?? "").trim(),
-            orderOn: String(row["Order on"] ?? "").trim(),
-            cpu: String(row["CPU"] ?? "").trim(),
-            memoryHdd: String(row["Memory / HDD"] ?? "").trim(),
-            lanCard: String(row["Lan Card"] ?? "").trim(),
-            soundCard: String(row["Sound Card"] ?? "").trim(),
-            vgaCard: String(row["VGA Card"] ?? "").trim(),
-            updatedAt: new Date().toISOString()
-          });
-        });
-
-        if (parsed.length === 0) {
-          alert("ไม่พบข้อมูลที่อ่านได้ในไฟล์ Excel");
-          return;
-        }
-
-        if (!confirm(`อ่านข้อมูลได้ทั้งหมด ${parsed.length} รายการ ต้องการอัปโหลดเข้าฐานข้อมูล Cloud Firestore ทันทีหรือไม่?`)) return;
-
-        try {
-          const chunkSize = 400;
-          for (let i = 0; i < parsed.length; i += chunkSize) {
-            const batch = writeBatch(db);
-            const chunk = parsed.slice(i, i + chunkSize);
-            chunk.forEach(item => {
-              const newRef = doc(collection(db, COLLECTION_NAME));
-              batch.set(newRef, item);
-            });
-            await batch.commit();
-          }
-          alert(`อัปโหลดข้อมูลทั้งหมด ${parsed.length} รายการขึ้น Cloud Firestore เรียบร้อยแล้ว!`);
-        } catch (err) {
-          alert("เกิดข้อผิดพลาดระหว่างอัปโหลด: " + err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = "";
-    };
-
-    window.exportToExcel = function() {
-      if (allRecords.length === 0) return alert("ไม่มีข้อมูลสำหรับส่งออก");
-      const exportData = allRecords.map(r => ({
-        "Category": r.category,
-        "No": r.no,
-        "Location": r.location,
-        "Computer Name": r.computerName,
-        "OS Version": r.osVersion,
-        "IP Address": r.ipAddress,
-        "OF Version": r.ofVersion,
-        "AntiVirus": r.antiVirus,
-        "Descriptions": r.descriptions,
-        "User Name": r.userName,
-        "Brand": r.brand,
-        "Serial No.": r.serialNo,
-        "Order on": r.orderOn,
-        "CPU": r.cpu,
-        "Memory / HDD": r.memoryHdd,
-        "Lan Card": r.lanCard,
-        "Sound Card": r.soundCard,
-        "VGA Card": r.vgaCard
-      }));
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Computer Record List");
-      XLSX.writeFile(wb, `Computer_Inventory_Export_${new Date().toISOString().slice(0,10)}.xlsx`);
-    };
-
-    window.openItemModal = function(docId = null) {
-      const form = document.getElementById("itemForm");
-      form.reset();
-      document.getElementById("editDocId").value = docId || "";
-      document.getElementById("modalTitle").textContent = docId ? "แก้ไขข้อมูลอุปกรณ์" : "เพิ่มข้อมูลอุปกรณ์ใหม่";
-
-      if (docId) {
-        const item = allRecords.find(r => r.id === docId);
-        if (item) {
-          document.getElementById("f_category").value = item.category || "Office Computers & Servers";
-          document.getElementById("f_no").value = item.no || "";
-          document.getElementById("f_location").value = item.location || "";
-          document.getElementById("f_computerName").value = item.computerName || "";
-          document.getElementById("f_ipAddress").value = item.ipAddress || "";
-          document.getElementById("f_osVersion").value = item.osVersion || "";
-          document.getElementById("f_userName").value = item.userName || "";
-          document.getElementById("f_descriptions").value = item.descriptions || "";
-          document.getElementById("f_ofVersion").value = item.ofVersion || "";
-          document.getElementById("f_brand").value = item.brand || "";
-          document.getElementById("f_serialNo").value = item.serialNo || "";
-          document.getElementById("f_orderOn").value = item.orderOn || "";
-          document.getElementById("f_antiVirus").value = item.antiVirus || "";
-          document.getElementById("f_cpu").value = item.cpu || "";
-          document.getElementById("f_memoryHdd").value = item.memoryHdd || "";
-          document.getElementById("f_lanCard").value = item.lanCard || "";
-          document.getElementById("f_soundCard").value = item.soundCard || "";
-          document.getElementById("f_vgaCard").value = item.vgaCard || "";
-        }
-      }
-      document.getElementById("itemModal").classList.remove("hidden");
-      document.getElementById("itemModal").classList.add("flex");
-    };
-
-    window.closeItemModal = function() {
-      document.getElementById("itemModal").classList.add("hidden");
-      document.getElementById("itemModal").classList.remove("flex");
-    };
-
+    // =========================================================================
+    // ฟังก์ชันช่วยเหลือ
+    // =========================================================================
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -575,8 +868,1100 @@
         .replace(/"/g, "&quot;");
     }
 
-    lucide.createIcons();
-    initRealtimeSync();
+    function cleanCell(v) {
+      if (v === null || v === undefined) return "";
+      if (v instanceof Date && !isNaN(v.getTime())) {
+        return v.toISOString().slice(0, 10);
+      }
+      return String(v).trim();
+    }
+
+    function renderSecretValue(val, isSecretField = false, mono = false) {
+      const str = String(val ?? "").trim();
+      if (!str) return `<span class="text-neutral-400 dark:text-zinc-500">-</span>`;
+      const cls = mono ? "font-mono text-xs" : "";
+      const looksLikeSecret = isSecretField || /(^p:\s*\S+|password|pass\b)/i.test(str);
+      if (maskSecrets && looksLikeSecret) {
+        return `<span class="font-mono tracking-wider text-neutral-500 dark:text-zinc-400 select-none" title="ซ่อนรหัสผ่านอยู่ (กดปุ่มซ่อน/แสดงรหัสเพื่อดู)">••••••••</span>`;
+      }
+      return `<span class="${cls}">${escapeHtml(str)}</span>`;
+    }
+
+    function getRecordLocation(r) {
+      const d = r.sheetData || {};
+      return cleanCell(d["Location"] || d["Location/ In Hotel"] || r.location || "");
+    }
+
+    function getRecordTitle(r) {
+      const d = r.sheetData || {};
+      return (
+        cleanCell(d["Computer Name"]) ||
+        cleanCell(d["Printer Model"]) ||
+        cleanCell(d["E-mail Address"]) ||
+        cleanCell(d["Company"]) ||
+        cleanCell(d["Decriptions"]) ||
+        cleanCell(d["Model"]) ||
+        [cleanCell(d["Name"]), cleanCell(d["Surname"])].filter(Boolean).join(" ") ||
+        cleanCell(d["IP Number"]) ||
+        cleanCell(d["IP No."]) ||
+        cleanCell(r.computerName) ||
+        "-"
+      );
+    }
+
+    function normalizeRecord(rawDoc, id) {
+      const sheetCfg = getSheetConfig(rawDoc.sheetName || rawDoc.category || rawDoc.sourceSheet);
+      const sheetData = { ...(rawDoc.sheetData || {}) };
+
+      // รองรับข้อมูลเก่าหากมีฟิลด์ระดับบนหรือ rawData
+      const legacyMap = {
+        "No": rawDoc.no,
+        "No.": rawDoc.no,
+        "Item": rawDoc.no,
+        "Location": rawDoc.location,
+        "Location/ In Hotel": rawDoc.location,
+        "Computer Name": rawDoc.computerName,
+        "Printer Model": rawDoc.brand,
+        "OS Version": rawDoc.osVersion,
+        "IP Address": rawDoc.ipAddress,
+        "IP Number": rawDoc.ipAddress,
+        "IP No.": rawDoc.ipAddress,
+        "OF Version": rawDoc.ofVersion,
+        "AntiVirus": rawDoc.antiVirus,
+        "Descriptions": rawDoc.descriptions,
+        "Decriptions": rawDoc.descriptions,
+        "Notes": rawDoc.descriptions,
+        "User Name": rawDoc.userName,
+        "Name - Lastname": rawDoc.userName,
+        "User Login": rawDoc.userName,
+        "Brand": rawDoc.brand,
+        "Model": rawDoc.brand,
+        "Serial No.": rawDoc.serialNo,
+        "Order on": rawDoc.orderOn,
+        "CPU": rawDoc.cpu,
+        "Memory / HDD": rawDoc.memoryHdd,
+        "Lan Card": rawDoc.lanCard,
+        "Sound Card": rawDoc.soundCard,
+        "VGA Card": rawDoc.vgaCard,
+        "E-mail Address": rawDoc.email,
+        "E-mail": rawDoc.email,
+        "Email": rawDoc.email,
+        "Password": rawDoc.password,
+        "Tel.": rawDoc.telExt,
+        "Tel. No.": rawDoc.telExt,
+        "Contact N.": rawDoc.mobileNo
+      };
+
+      if (rawDoc.rawData && typeof rawDoc.rawData === "object") {
+        Object.entries(rawDoc.rawData).forEach(([k, v]) => {
+          if (cleanCell(v) !== "" && cleanCell(sheetData[k]) === "") {
+            sheetData[k] = cleanCell(v);
+          }
+        });
+      }
+
+      Object.entries(legacyMap).forEach(([colKey, val]) => {
+        if (cleanCell(val) !== "" && cleanCell(sheetData[colKey]) === "") {
+          sheetData[colKey] = cleanCell(val);
+        }
+      });
+
+      return {
+        id,
+        sheetName: sheetCfg.name,
+        category: sheetCfg.name,
+        sourceSheet: rawDoc.sourceSheet || sheetCfg.name,
+        sheetData,
+        updatedAt: rawDoc.updatedAt || ""
+      };
+    }
+
+    // =========================================================================
+    // ธีมขาว / ดำ
+    // =========================================================================
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.classList.toggle("dark", isDark);
+      document.body.classList.toggle("dark-mode", isDark);
+      try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light"); } catch (e) {}
+
+      const navIcon = document.getElementById("navThemeIcon");
+      const navLabel = document.getElementById("navThemeLabel");
+      const loginIcon = document.getElementById("loginThemeIcon");
+      if (navIcon) navIcon.setAttribute("data-lucide", isDark ? "sun" : "moon");
+      if (navLabel) navLabel.textContent = isDark ? "ธีมขาว" : "ธีมดำ";
+      if (loginIcon) loginIcon.setAttribute("data-lucide", isDark ? "sun" : "moon");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.toggleTheme = () => {
+      const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+      applyTheme(next);
+    };
+
+    (function initThemeEarly() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) {}
+      applyTheme(saved || "dark");
+    })();
+
+    // =========================================================================
+    // ระบบ Login & Auto-Lock
+    // =========================================================================
+    window.togglePasswordVisibility = () => {
+      const inp = document.getElementById("loginPassword");
+      const icon = document.getElementById("eyeIcon");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      icon.setAttribute("data-lucide", show ? "eye-off" : "eye");
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    function hasValidSession() {
+      return sessionStorage.getItem(SESSION_TOKEN_KEY) === "1" || localStorage.getItem(SESSION_TOKEN_KEY) === "1";
+    }
+
+    function setSession(remember) {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, "1");
+      if (remember) localStorage.setItem(SESSION_TOKEN_KEY, "1");
+      else localStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+
+    function clearSession() {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      localStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+
+    function resetIdleTimer() {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (!hasValidSession()) return;
+      idleTimer = setTimeout(() => {
+        window.handleLogout("หมดเวลาเซสชันเนื่องจากไม่มีการใช้งาน 15 นาที");
+      }, IDLE_LOCK_MS);
+    }
+
+    ["click", "keydown", "mousemove", "scroll", "touchstart"].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
+    function showApp() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      renderVersionUI();
+      buildSheetControls();
+      if (window.lucide) window.lucide.createIcons();
+      resetIdleTimer();
+      startRealtimeSync();
+    }
+
+    function showLogin(message = "") {
+      if (idleTimer) clearTimeout(idleTimer);
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+      const errEl = document.getElementById("loginError");
+      if (message) {
+        errEl.textContent = message;
+        errEl.classList.remove("hidden");
+      } else {
+        errEl.classList.add("hidden");
+      }
+      renderVersionUI();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.handleLogin = (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      const errEl = document.getElementById("loginError");
+      if (now < lockoutUntil) {
+        const sec = Math.ceil((lockoutUntil - now) / 1000);
+        errEl.textContent = `ลองผิดหลายครั้ง กรุณารอ ${sec} วินาทีแล้วลองใหม่`;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const u = document.getElementById("loginUsername").value.trim();
+      const p = document.getElementById("loginPassword").value;
+      const remember = document.getElementById("rememberSession").checked;
+
+      if (u === AUTH_USER && p === AUTH_PASS) {
+        failedAttempts = 0;
+        lockoutUntil = 0;
+        errEl.classList.add("hidden");
+        setSession(remember);
+        showApp();
+      } else {
+        failedAttempts += 1;
+        if (failedAttempts >= 5) {
+          lockoutUntil = Date.now() + 30000;
+          errEl.textContent = "กรอกรหัสผ่านผิดเกินกำหนด ระบบระงับการลองชั่วคราว 30 วินาที";
+        } else {
+          errEl.textContent = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง";
+        }
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    window.handleLogout = (reasonMsg = "") => {
+      clearSession();
+      showLogin(reasonMsg);
+    };
+
+    window.toggleSecretMask = () => {
+      maskSecrets = !maskSecrets;
+      const icon = document.getElementById("maskToggleIcon");
+      const label = document.getElementById("maskToggleLabel");
+      if (maskSecrets) {
+        icon.setAttribute("data-lucide", "eye-off");
+        if (label) label.textContent = "ซ่อนรหัส";
+      } else {
+        icon.setAttribute("data-lucide", "eye");
+        if (label) label.textContent = "แสดงรหัส";
+      }
+      if (window.lucide) window.lucide.createIcons();
+      renderTable();
+    };
+
+    // =========================================================================
+    // ซิงก์ Firestore แบบ Real-time
+    // =========================================================================
+    function startRealtimeSync() {
+      if (isSyncStarted) return;
+      isSyncStarted = true;
+
+      const dot = document.getElementById("dbStatusDot");
+      const statusText = document.getElementById("dbStatusText");
+
+      onSnapshot(
+        collection(db, COLLECTION_NAME),
+        (snapshot) => {
+          allRecords = snapshot.docs
+            .map(d => normalizeRecord(d.data(), d.id))
+            .filter(r => !isIgnoredLabelSheet(r.sourceSheet));
+
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          statusText.textContent = `เชื่อมต่อ Cloud เรียบร้อย (${allRecords.length} รายการ • 12 ชีท)`;
+          updateStats();
+          populateLocationFilter();
+          renderSheetTabs();
+          renderTable();
+        },
+        (error) => {
+          console.error("Firestore error:", error);
+          dot.className = "w-2 h-2 rounded-full bg-rose-500";
+          statusText.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ";
+        }
+      );
+    }
+
+    function updateStats() {
+      document.getElementById("statTotal").textContent = allRecords.length;
+      const activeSheets = new Set(allRecords.map(r => r.sheetName));
+      document.getElementById("statActiveSheets").textContent = `${activeSheets.size} / 12`;
+
+      const hwSheets = new Set(["Computer Record List", "Printer Record List", "UPS APC Info", "Old Computer Record"]);
+      document.getElementById("statHardware").textContent = allRecords.filter(r => hwSheets.has(r.sheetName)).length;
+      document.getElementById("statAccountsNet").textContent = allRecords.filter(r => !hwSheets.has(r.sheetName)).length;
+    }
+
+    // =========================================================================
+    // แท็บ 12 ชีทตรงชื่อ Excel & ตัวกรอง
+    // =========================================================================
+    function buildSheetControls() {
+      const catSel = document.getElementById("categoryFilter");
+      catSel.innerHTML = `<option value="ALL">ทุกชีท (ทั้ง 12 ชีท)</option>` +
+        EXCEL_SHEETS.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join("");
+
+      const formSel = document.getElementById("f_sheet");
+      formSel.innerHTML = EXCEL_SHEETS.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join("");
+
+      renderSheetTabs();
+    }
+
+    function renderSheetTabs() {
+      const bar = document.getElementById("sheetTabsBar");
+      if (!bar) return;
+
+      const countMap = {};
+      allRecords.forEach(r => {
+        countMap[r.sheetName] = (countMap[r.sheetName] || 0) + 1;
+      });
+
+      const isAll = activeSheetName === "ALL";
+      let html = `
+        <button type="button" onclick="selectSheetTab('ALL')"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+            isAll
+              ? "bg-neutral-900 text-white border-neutral-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+              : "bg-neutral-50 hover:bg-neutral-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 border-neutral-200 dark:border-zinc-800 text-neutral-700 dark:text-zinc-300"
+          }">
+          <span>ทั้งหมด (12 ชีท)</span>
+          <span class="px-1.5 py-0.2 rounded-md text-[11px] font-mono ${isAll ? "bg-white/20 dark:bg-black/15" : "bg-neutral-200/80 dark:bg-zinc-800"}">${allRecords.length}</span>
+        </button>
+      `;
+
+      EXCEL_SHEETS.forEach((s, idx) => {
+        const selected = activeSheetName === s.name;
+        const cnt = countMap[s.name] || 0;
+        html += `
+          <button type="button" onclick="selectSheetTab('${escapeHtml(s.name)}')"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium border transition flex items-center gap-1.5 ${
+              selected
+                ? "bg-neutral-900 text-white border-neutral-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100 font-semibold"
+                : "bg-neutral-50 hover:bg-neutral-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 border-neutral-200 dark:border-zinc-800 text-neutral-700 dark:text-zinc-300"
+            }">
+            <span class="text-[10px] font-mono opacity-60">${idx + 1}.</span>
+            <span>${escapeHtml(s.name)}</span>
+            <span class="px-1.5 py-0.2 rounded-md text-[11px] font-mono ${selected ? "bg-white/20 dark:bg-black/15" : "bg-neutral-200/80 dark:bg-zinc-800"}">${cnt}</span>
+          </button>
+        `;
+      });
+
+      bar.innerHTML = html;
+
+      const noteEl = document.getElementById("activeSheetSchemaNote");
+      if (isAll) {
+        noteEl.textContent = "โหมด: รวมทั้ง 12 ชีทจากไฟล์ Excel • คลิกชีทใดก็ได้เพื่อดูคอลัมน์ตรงตามชีทนั้น";
+      } else {
+        const cfg = getSheetConfig(activeSheetName);
+        noteEl.textContent = `ชีท: ${cfg.name} • คอลัมน์หลัก: ${cfg.columns.join(" | ")}`;
+      }
+    }
+
+    window.selectSheetTab = (sheetName) => {
+      activeSheetName = sheetName;
+      document.getElementById("categoryFilter").value = sheetName;
+      renderSheetTabs();
+      populateLocationFilter();
+      renderTable();
+    };
+
+    window.onCategoryFilterChange = () => {
+      activeSheetName = document.getElementById("categoryFilter").value;
+      renderSheetTabs();
+      populateLocationFilter();
+      renderTable();
+    };
+
+    function populateLocationFilter() {
+      const locSel = document.getElementById("locationFilter");
+      const current = locSel.value;
+      const pool = activeSheetName === "ALL" ? allRecords : allRecords.filter(r => r.sheetName === activeSheetName);
+      const locs = [...new Set(pool.map(r => getRecordLocation(r)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      locSel.innerHTML = `<option value="ALL">ทุกแผนก / สถานที่ (${locs.length})</option>` +
+        locs.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+      if ([...locSel.options].some(o => o.value === current)) locSel.value = current;
+      else locSel.value = "ALL";
+    }
+
+    window.resetFilters = () => {
+      document.getElementById("searchInput").value = "";
+      activeSheetName = "ALL";
+      document.getElementById("categoryFilter").value = "ALL";
+      document.getElementById("locationFilter").value = "ALL";
+      renderSheetTabs();
+      populateLocationFilter();
+      renderTable();
+    };
+
+    // =========================================================================
+    // แสดงผลตารางตามชีทจริงและดูง่ายขึ้น
+    // =========================================================================
+    function getFilteredRecords() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const loc = document.getElementById("locationFilter").value;
+
+      return allRecords.filter(r => {
+        if (activeSheetName !== "ALL" && r.sheetName !== activeSheetName) return false;
+        if (loc !== "ALL" && getRecordLocation(r) !== loc) return false;
+        if (!q) return true;
+
+        const dataVals = Object.values(r.sheetData || {}).join(" ");
+        const hay = `${r.sheetName} ${dataVals}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderTableHead(sheetCfg) {
+      const thead = document.getElementById("tableHead");
+      if (sheetCfg) {
+        const colsHtml = sheetCfg.tableCols.map(c =>
+          `<th class="py-3 px-3 font-semibold whitespace-nowrap ${c.width || ""}">${escapeHtml(c.label)}</th>`
+        ).join("");
+        thead.innerHTML = `
+          <tr>
+            ${colsHtml}
+            <th class="py-3 px-3 font-semibold text-center w-28 whitespace-nowrap">จัดการ</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3 font-semibold w-14 whitespace-nowrap">No.</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">ชีท (Excel)</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">Location / แผนก</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">รายการหลัก</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">IP / เบอร์ / รหัส</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">รายละเอียด / ผู้ใช้</th>
+            <th class="py-3 px-3 font-semibold whitespace-nowrap">รุ่น / Serial / Spec</th>
+            <th class="py-3 px-3 font-semibold text-center w-28 whitespace-nowrap">จัดการ</th>
+          </tr>
+        `;
+      }
+    }
+
+    function renderSheetCell(r, col) {
+      const d = r.sheetData || {};
+      const k = col.key;
+
+      // คอลัมน์ผสมที่ช่วยให้ดูง่ายในแถวเดียว
+      if (k === "Brand" && (r.sheetName === "Computer Record List" || r.sheetName === "Old Computer Record")) {
+        const b = cleanCell(d["Brand"]);
+        const sn = cleanCell(d["Serial No."]);
+        if (!b && !sn) return `<span class="text-neutral-400 dark:text-zinc-500">-</span>`;
+        return `
+          <div class="text-xs font-medium">${escapeHtml(b || "-")}</div>
+          ${sn ? `<div class="text-[11px] font-mono text-neutral-500 dark:text-zinc-400">S/N: ${escapeHtml(sn)}</div>` : ""}
+        `;
+      }
+
+      if (k === "CPU" && (r.sheetName === "Computer Record List" || r.sheetName === "Old Computer Record")) {
+        const cpu = cleanCell(d["CPU"]);
+        const mem = cleanCell(d["Memory / HDD"]);
+        if (!cpu && !mem) return `<span class="text-neutral-400 dark:text-zinc-500">-</span>`;
+        return `
+          <div class="text-xs">${escapeHtml(cpu || "-")}</div>
+          ${mem ? `<div class="text-[11px] text-neutral-500 dark:text-zinc-400">${escapeHtml(mem)}</div>` : ""}
+        `;
+      }
+
+      const rawVal = cleanCell(d[k]);
+      if (!rawVal) return `<span class="text-neutral-400 dark:text-zinc-500">-</span>`;
+
+      if (col.secret) {
+        return renderSecretValue(rawVal, true, col.mono);
+      }
+
+      if (col.primary) {
+        return `
+          <button type="button" onclick="openDetailModal('${r.id}')" class="font-semibold text-left hover:underline text-neutral-900 dark:text-zinc-100 ${col.mono ? "font-mono text-xs" : ""}">
+            ${escapeHtml(rawVal)}
+          </button>
+        `;
+      }
+
+      if (col.mono) {
+        return `<span class="font-mono text-xs px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-zinc-800/90">${escapeHtml(rawVal)}</span>`;
+      }
+
+      return `<span class="text-xs sm:text-sm">${escapeHtml(rawVal)}</span>`;
+    }
+
+    window.renderTable = () => {
+      const sheetCfg = activeSheetName !== "ALL" ? getSheetConfig(activeSheetName) : null;
+      renderTableHead(sheetCfg);
+
+      const tbody = document.getElementById("tableBody");
+      const filtered = getFilteredRecords();
+      const colCount = sheetCfg ? sheetCfg.tableCols.length + 1 : 8;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${colCount}" class="py-12 text-center text-neutral-400 dark:text-zinc-500 space-y-1">
+              <div class="font-medium">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</div>
+              <div class="text-xs">กดปุ่ม "นำเข้า Excel (.xlsx)" เพื่อนำเข้าข้อมูลเข้าสู่ 12 ชีทตรงตามไฟล์ หรือกด "เพิ่มรายการ"</div>
+            </td>
+          </tr>
+        `;
+        document.getElementById("showingCount").textContent = `แสดง 0 จาก ${allRecords.length} รายการ`;
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      const maxRows = 500;
+      const rowsToShow = filtered.slice(0, maxRows);
+
+      tbody.innerHTML = rowsToShow.map(r => {
+        const actionsHtml = `
+          <td class="py-2.5 px-3 text-center whitespace-nowrap align-top">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="openDetailModal('${r.id}')" title="ดูรายละเอียดทั้งหมด"
+                class="p-1.5 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-zinc-800 text-neutral-600 dark:text-zinc-300 transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="openEditModal('${r.id}')" title="แก้ไขรายการ"
+                class="p-1.5 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-zinc-800 text-neutral-700 dark:text-zinc-200 transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="deleteItem('${r.id}')" title="ลบรายการ"
+                class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        `;
+
+        if (sheetCfg) {
+          const tds = sheetCfg.tableCols.map(c => `<td class="py-2.5 px-3 align-top">${renderSheetCell(r, c)}</td>`).join("");
+          return `<tr class="hover:bg-neutral-50 dark:hover:bg-zinc-800/40 transition">${tds}${actionsHtml}</tr>`;
+        }
+
+        const d = r.sheetData || {};
+        const noVal = cleanCell(d["No"] || d["No."] || d["Item"]) || "-";
+        const locVal = getRecordLocation(r) || "-";
+        const titleVal = getRecordTitle(r);
+
+        const netOrSecret = cleanCell(d["Password"])
+          ? `<div class="space-y-0.5">${cleanCell(d["IP Address"]) ? `<div class="font-mono text-xs">${escapeHtml(d["IP Address"])}</div>` : ""}<div>${renderSecretValue(d["Password"], true, true)}</div></div>`
+          : (cleanCell(d["IP Address"]) || cleanCell(d["IP Number"]) || cleanCell(d["IP No."]) || cleanCell(d["Tel."]) || cleanCell(d["Tel. No."])
+            ? `<span class="font-mono text-xs px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-zinc-800">${escapeHtml(cleanCell(d["IP Address"]) || cleanCell(d["IP Number"]) || cleanCell(d["IP No."]) || [cleanCell(d["Tel."]), cleanCell(d["Tel. No."]), cleanCell(d["Contact N."])].filter(Boolean).join(" / "))}</span>`
+            : `<span class="text-neutral-400">-</span>`);
+
+        const detailVal = [
+          cleanCell(d["User Name"]),
+          cleanCell(d["Name - Lastname"]),
+          cleanCell(d["User Login"]),
+          cleanCell(d["Position"]),
+          cleanCell(d["E-mail Address"]) || cleanCell(d["E-mail"]) || cleanCell(d["Email"]),
+          cleanCell(d["Descriptions"]) || cleanCell(d["Decriptions"]) || cleanCell(d["Notes"])
+        ].filter(Boolean).join(" • ") || "-";
+
+        const specVal = [
+          cleanCell(d["Brand"]) || cleanCell(d["Model"]),
+          cleanCell(d["Serial No."]),
+          cleanCell(d["OS Version"]),
+          cleanCell(d["CPU"]),
+          cleanCell(d["Memory / HDD"])
+        ].filter(Boolean).join(" • ") || "-";
+
+        return `
+          <tr class="hover:bg-neutral-50 dark:hover:bg-zinc-800/40 transition">
+            <td class="py-2.5 px-3 font-mono text-xs align-top">${escapeHtml(noVal)}</td>
+            <td class="py-2.5 px-3 align-top">
+              <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-neutral-100 dark:bg-zinc-800 text-neutral-800 dark:text-zinc-200 whitespace-nowrap">${escapeHtml(r.sheetName)}</span>
+            </td>
+            <td class="py-2.5 px-3 font-medium text-xs sm:text-sm align-top">${escapeHtml(locVal)}</td>
+            <td class="py-2.5 px-3 align-top">
+              <button type="button" onclick="openDetailModal('${r.id}')" class="font-semibold text-left hover:underline">
+                ${escapeHtml(titleVal)}
+              </button>
+            </td>
+            <td class="py-2.5 px-3 align-top">${netOrSecret}</td>
+            <td class="py-2.5 px-3 text-xs text-neutral-600 dark:text-zinc-300 max-w-xs truncate align-top" title="${escapeHtml(detailVal)}">${escapeHtml(detailVal)}</td>
+            <td class="py-2.5 px-3 text-xs text-neutral-600 dark:text-zinc-300 max-w-xs truncate align-top" title="${escapeHtml(specVal)}">${escapeHtml(specVal)}</td>
+            ${actionsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      const extraNote = filtered.length > maxRows ? ` (แสดง ${maxRows} รายการแรก กรุณาพิมพ์ค้นหาเพื่อกรองเพิ่มเติม)` : "";
+      document.getElementById("showingCount").textContent = `แสดง ${rowsToShow.length} จาก ${filtered.length} รายการที่ค้นพบ (ทั้งหมด ${allRecords.length} รายการ)${extraNote}`;
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    // =========================================================================
+    // Modal เพิ่ม / แก้ไข / ดูรายละเอียด / ลบรายการ
+    // =========================================================================
+    function buildFormForSheet(sheetCfg, existingData = {}) {
+      const grid = document.getElementById("dynamicFormGrid");
+      const extraSec = document.getElementById("extraFieldsSection");
+      const extraGrid = document.getElementById("extraFieldsGrid");
+
+      grid.innerHTML = sheetCfg.columns.map(colName => {
+        const val = cleanCell(existingData[colName]);
+        return `
+          <div>
+            <label class="block font-medium mb-1">${escapeHtml(colName)}</label>
+            <input type="text" data-col-name="${escapeHtml(colName)}" value="${escapeHtml(val)}"
+              class="w-full px-3 py-2 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-zinc-200" />
+          </div>
+        `;
+      }).join("");
+
+      const baseSet = new Set(sheetCfg.columns);
+      const extraKeys = Object.keys(existingData || {}).filter(k => !baseSet.has(k));
+      if (extraKeys.length > 0) {
+        extraSec.classList.remove("hidden");
+        extraGrid.innerHTML = extraKeys.map(k => `
+          <div>
+            <label class="block text-xs font-medium mb-1 text-neutral-600 dark:text-zinc-300">${escapeHtml(k)}</label>
+            <input type="text" data-col-name="${escapeHtml(k)}" value="${escapeHtml(existingData[k] ?? "")}"
+              class="w-full px-3 py-1.5 bg-neutral-50 dark:bg-zinc-950 border border-neutral-300 dark:border-zinc-800 rounded-xl text-xs outline-none" />
+          </div>
+        `).join("");
+      } else {
+        extraSec.classList.add("hidden");
+        extraGrid.innerHTML = "";
+      }
+    }
+
+    window.rebuildDynamicFormFields = () => {
+      const sName = document.getElementById("f_sheet").value;
+      const cfg = getSheetConfig(sName);
+      const docId = document.getElementById("editDocId").value;
+      const existing = docId ? allRecords.find(r => r.id === docId) : null;
+      buildFormForSheet(cfg, existing ? existing.sheetData : {});
+    };
+
+    window.openItemModal = (defaultSheetName = null) => {
+      document.getElementById("editDocId").value = "";
+      document.getElementById("modalTitle").textContent = "เพิ่มข้อมูลใหม่";
+      const targetSheet = defaultSheetName || (activeSheetName !== "ALL" ? activeSheetName : EXCEL_SHEETS[0].name);
+      document.getElementById("f_sheet").value = targetSheet;
+      const cfg = getSheetConfig(targetSheet);
+      document.getElementById("modalSubtitle").textContent = `ชีท: ${cfg.name}`;
+      buildFormForSheet(cfg, {});
+
+      const m = document.getElementById("itemModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.openEditModal = (id) => {
+      const r = allRecords.find(x => x.id === id);
+      if (!r) return;
+      const cfg = getSheetConfig(r.sheetName);
+      document.getElementById("editDocId").value = r.id;
+      document.getElementById("modalTitle").textContent = "แก้ไขข้อมูลรายการ";
+      document.getElementById("modalSubtitle").textContent = `ชีท: ${cfg.name}`;
+      document.getElementById("f_sheet").value = cfg.name;
+      buildFormForSheet(cfg, r.sheetData || {});
+
+      const m = document.getElementById("itemModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.closeItemModal = () => {
+      const m = document.getElementById("itemModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    window.saveItem = async (e) => {
+      e.preventDefault();
+      const docId = document.getElementById("editDocId").value;
+      const sheetName = document.getElementById("f_sheet").value;
+      const cfg = getSheetConfig(sheetName);
+
+      const sheetData = {};
+      document.querySelectorAll("#itemForm [data-col-name]").forEach(inp => {
+        const colName = inp.getAttribute("data-col-name");
+        sheetData[colName] = inp.value.trim();
+      });
+
+      const payload = {
+        sheetName: cfg.name,
+        category: cfg.name,
+        sourceSheet: cfg.name,
+        location: cleanCell(sheetData["Location"] || sheetData["Location/ In Hotel"] || ""),
+        computerName: cleanCell(sheetData["Computer Name"] || sheetData["Printer Model"] || sheetData["E-mail Address"] || sheetData["Company"] || sheetData["Decriptions"] || ""),
+        sheetData,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        if (docId) {
+          await updateDoc(doc(db, COLLECTION_NAME, docId), payload);
+          bumpVersion("patch", `แก้ไขข้อมูลในชีท ${cfg.name}`);
+        } else {
+          await addDoc(collection(db, COLLECTION_NAME), payload);
+          bumpVersion("patch", `เพิ่มข้อมูลใหม่ในชีท ${cfg.name}`);
+        }
+        closeItemModal();
+      } catch (err) {
+        alert("บันทึกข้อมูลไม่สำเร็จ: " + err.message);
+      }
+    };
+
+    window.deleteItem = async (id) => {
+      const r = allRecords.find(x => x.id === id);
+      const label = r ? getRecordTitle(r) : id;
+      if (!confirm(`ยืนยันการลบรายการ "${label}" ออกจากฐานข้อมูล?`)) return;
+      try {
+        await deleteDoc(doc(db, COLLECTION_NAME, id));
+        bumpVersion("patch", `ลบรายการ: ${label}`);
+      } catch (err) {
+        alert("ลบข้อมูลไม่สำเร็จ: " + err.message);
+      }
+    };
+
+    window.openDetailModal = (id) => {
+      const r = allRecords.find(x => x.id === id);
+      if (!r) return;
+      const cfg = getSheetConfig(r.sheetName);
+      document.getElementById("d_category").textContent = r.sheetName;
+      document.getElementById("d_computerName").textContent = getRecordTitle(r);
+
+      const entries = Object.entries(r.sheetData || {}).filter(([, v]) => cleanCell(v) !== "");
+      document.getElementById("d_grid").innerHTML = entries.length
+        ? entries.map(([k, v]) => `
+            <div class="p-3 rounded-xl bg-neutral-50 dark:bg-zinc-950 border border-neutral-200 dark:border-zinc-800">
+              <div class="text-xs text-neutral-500 dark:text-zinc-400">${escapeHtml(k)}</div>
+              <div class="font-medium mt-0.5 break-all">${renderSecretValue(v, /password|pass/i.test(k))}</div>
+            </div>
+          `).join("")
+        : `<p class="text-neutral-400 col-span-2">ไม่มีรายละเอียดเพิ่มเติม</p>`;
+
+      const m = document.getElementById("detailModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.closeDetailModal = () => {
+      const m = document.getElementById("detailModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    // =========================================================================
+    // นำเข้าไฟล์ Excel (.xlsx / .xls / .csv) ผูกข้อมูลตรงตามชื่อ 12 ชีท (ข้าม Label)
+    // =========================================================================
+    function mapRowToSheetSchema(cfg, rawRowArr, rawHeaders) {
+      const sheetData = {};
+      const seenColIndex = new Set();
+
+      // จับคู่คอลัมน์จากหัวตารางใน Excel ก่อน
+      rawHeaders.forEach((h, idx) => {
+        const val = cleanCell(rawRowArr[idx]);
+        if (!val) return;
+        const cleanH = cleanCell(h);
+        if (cfg.columns.includes(cleanH)) {
+          sheetData[cleanH] = val;
+          seenColIndex.add(idx);
+        } else {
+          const lowerH = cleanH.toLowerCase();
+          const matched = cfg.columns.find(c => c.toLowerCase() === lowerH);
+          if (matched) {
+            sheetData[matched] = val;
+            seenColIndex.add(idx);
+          } else {
+            sheetData[cleanH || `Col_${idx + 1}`] = val;
+            seenColIndex.add(idx);
+          }
+        }
+      });
+
+      // กรณีชีท Local IP Address 0 และ Local IP Address 2 มีคู่คอลัมน์ซ้าย-ขวา (IP Number | Computer Name | IP Number | Computer Name)
+      if ((cfg.name === "Local IP Address 0" || cfg.name === "Local IP Address 2") && rawRowArr.length >= 4) {
+        const ipKey = cfg.name === "Local IP Address 0" ? "IP Number" : "IP No.";
+        const ipKey2 = `${ipKey}_2`;
+        const c0 = cleanCell(rawRowArr[0]);
+        const c1 = cleanCell(rawRowArr[1]);
+        const c2 = cleanCell(rawRowArr[2]);
+        const c3 = cleanCell(rawRowArr[3]);
+        if (c0 && !sheetData[ipKey]) sheetData[ipKey] = c0;
+        if (c1 && !sheetData["Computer Name"]) sheetData["Computer Name"] = c1;
+        if (c2 && !sheetData[ipKey2]) sheetData[ipKey2] = c2;
+        if (c3 && !sheetData["Computer Name_2"]) sheetData["Computer Name_2"] = c3;
+      }
+
+      return sheetData;
+    }
+
+    function isSkippableRow(rowArr, rawHeaders) {
+      const vals = rowArr.map(cleanCell).filter(Boolean);
+      if (vals.length === 0) return true;
+      const first = vals[0];
+      if (/^\*{2,}/.test(first) && vals.every(v => /^\*+$/.test(v) || v.startsWith("***"))) return true;
+      if (/^last update/i.test(first) || /^date:\s*\d/i.test(first)) return true;
+
+      const headerSet = new Set(rawHeaders.map(h => cleanCell(h).toLowerCase()).filter(Boolean));
+      const overlap = vals.filter(v => headerSet.has(v.toLowerCase())).length;
+      if (overlap >= 3) return true;
+      return false;
+    }
+
+    window.handleExcelUpload = async (event) => {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const statusText = document.getElementById("dbStatusText");
+      const originalStatus = statusText.textContent;
+      statusText.textContent = "กำลังนำเข้าไฟล์ Excel และผูกข้อมูลตรงตามชีท...";
+
+      let importedCount = 0;
+      const skippedLabel = [];
+      const perSheetCount = {};
+
+      try {
+        for (const file of files) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array", cellDates: true });
+
+          for (const rawSheetName of wb.SheetNames) {
+            if (isIgnoredLabelSheet(rawSheetName)) {
+              skippedLabel.push(rawSheetName);
+              continue;
+            }
+
+            const ws = wb.Sheets[rawSheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            if (!matrix || matrix.length < 2) continue;
+
+            let headerIdx = 0;
+            for (let i = 0; i < Math.min(matrix.length, 8); i++) {
+              const nonEmpty = matrix[i].filter(c => cleanCell(c) !== "").length;
+              if (nonEmpty >= 2) {
+                headerIdx = i;
+                break;
+              }
+            }
+
+            const rawHeaders = matrix[headerIdx].map((h, i) => cleanCell(h) || `Col_${i + 1}`);
+            const cfg = getSheetConfig(rawSheetName);
+
+            for (let rIdx = headerIdx + 1; rIdx < matrix.length; rIdx++) {
+              const rowArr = matrix[rIdx];
+              if (isSkippableRow(rowArr, rawHeaders)) continue;
+
+              const sheetData = mapRowToSheetSchema(cfg, rowArr, rawHeaders);
+              if (Object.keys(sheetData).length === 0) continue;
+
+              const docPayload = {
+                sheetName: cfg.name,
+                category: cfg.name,
+                sourceSheet: rawSheetName,
+                location: cleanCell(sheetData["Location"] || sheetData["Location/ In Hotel"] || ""),
+                computerName: cleanCell(sheetData["Computer Name"] || sheetData["Printer Model"] || sheetData["E-mail Address"] || sheetData["Company"] || sheetData["Decriptions"] || ""),
+                sheetData,
+                updatedAt: new Date().toISOString()
+              };
+
+              await addDoc(collection(db, COLLECTION_NAME), docPayload);
+              importedCount += 1;
+              perSheetCount[cfg.name] = (perSheetCount[cfg.name] || 0) + 1;
+            }
+          }
+        }
+
+        if (importedCount > 0) {
+          bumpVersion("minor", `นำเข้า Excel ${importedCount} รายการ ผูกข้อมูลตรงตาม 12 ชีท`);
+        }
+
+        const banner = document.getElementById("importBanner");
+        const bannerText = document.getElementById("importBannerText");
+        const summary = Object.entries(perSheetCount).map(([k, v]) => `${k}: ${v}`).join(" | ");
+        const skipNote = skippedLabel.length ? ` (ข้ามชีท: ${skippedLabel.join(", ")})` : "";
+        bannerText.textContent = `นำเข้าสำเร็จ ${importedCount} รายการ${summary ? " — " + summary : ""}${skipNote}`;
+        banner.classList.remove("hidden");
+        if (window.lucide) window.lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+        alert("นำเข้าไฟล์ Excel ไม่สำเร็จ: " + err.message);
+      } finally {
+        event.target.value = "";
+        statusText.textContent = originalStatus;
+      }
+    };
+
+    // =========================================================================
+    // ส่งออก Excel (.xlsx) & Backup / Restore (.json)
+    // =========================================================================
+    window.exportToExcel = () => {
+      const wb = XLSX.utils.book_new();
+      EXCEL_SHEETS.forEach(cfg => {
+        const rows = allRecords.filter(r => r.sheetName === cfg.name);
+        const exportArr = rows.map(r => {
+          const obj = {};
+          cfg.columns.forEach(c => {
+            obj[c] = cleanCell((r.sheetData || {})[c]);
+          });
+          Object.entries(r.sheetData || {}).forEach(([k, v]) => {
+            if (!(k in obj)) obj[k] = cleanCell(v);
+          });
+          return obj;
+        });
+        const ws = XLSX.utils.json_to_sheet(exportArr.length ? exportArr : [{}]);
+        const safeName = cfg.name.slice(0, 31).replace(/[\\/?*[\]:]/g, "_");
+        XLSX.utils.book_append_sheet(wb, ws, safeName);
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Twinpalms_12Sheets_${versionState.currentVersion}_${stamp}.xlsx`);
+    };
+
+    function refreshBackupMetaLabel() {
+      const el = document.getElementById("lastBackupInfo");
+      if (!el) return;
+      try {
+        const last = localStorage.getItem(LAST_BACKUP_KEY);
+        if (last) el.textContent = `ดาวน์โหลด Backup ล่าสุด: ${new Date(last).toLocaleString("th-TH")}`;
+      } catch (e) {}
+    }
+
+    window.openBackupModal = () => {
+      refreshBackupMetaLabel();
+      const m = document.getElementById("backupModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeBackupModal = () => {
+      const m = document.getElementById("backupModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    window.downloadJsonBackup = () => {
+      const payload = {
+        app: "Twinpalms Phuket Computer and Accounts",
+        webVersion: versionState.currentVersion,
+        versionHistory: versionState.history,
+        exportedAt: new Date().toISOString(),
+        sheets: EXCEL_SHEETS.map(s => s.name),
+        totalRecords: allRecords.length,
+        records: allRecords.map(({ id, ...rest }) => rest)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Twinpalms_Backup_${versionState.currentVersion}_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      try { localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString()); } catch (e) {}
+      refreshBackupMetaLabel();
+    };
+
+    window.restoreFromJsonBackup = async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : null);
+        if (!list) {
+          alert("รูปแบบไฟล์ JSON ไม่ถูกต้อง");
+          return;
+        }
+        if (!confirm(`ยืนยันการกู้คืนข้อมูลจำนวน ${list.length} รายการ?`)) return;
+
+        let count = 0;
+        for (const item of list) {
+          if (isIgnoredLabelSheet(item.sourceSheet)) continue;
+          const cfg = getSheetConfig(item.sheetName || item.category || item.sourceSheet);
+          const { id, ...cleanItem } = item;
+          await addDoc(collection(db, COLLECTION_NAME), {
+            ...cleanItem,
+            sheetName: cfg.name,
+            category: cfg.name,
+            updatedAt: new Date().toISOString()
+          });
+          count += 1;
+        }
+        bumpVersion("minor", `กู้คืนข้อมูลจาก Backup ${count} รายการ`);
+        alert(`กู้คืนข้อมูลสำเร็จ ${count} รายการ`);
+        closeBackupModal();
+      } catch (err) {
+        alert("กู้คืนข้อมูลไม่สำเร็จ: " + err.message);
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    // =========================================================================
+    // ประวัติอัปเดตล่าสุด & ล้างข้อมูล
+    // =========================================================================
+    window.openActivityModal = () => {
+      const sorted = [...allRecords]
+        .filter(r => r.updatedAt)
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+        .slice(0, 25);
+
+      const listEl = document.getElementById("activityList");
+      listEl.innerHTML = sorted.length
+        ? sorted.map(r => `
+            <div class="p-3 rounded-xl bg-neutral-50 dark:bg-zinc-950 border border-neutral-200 dark:border-zinc-800 flex justify-between items-start gap-2">
+              <div>
+                <div class="font-semibold">${escapeHtml(getRecordTitle(r))} <span class="text-xs font-normal text-neutral-500">(${escapeHtml(r.sheetName)})</span></div>
+                <div class="text-xs text-neutral-500 dark:text-zinc-400">${escapeHtml(getRecordLocation(r) || "-")}</div>
+              </div>
+              <div class="text-[11px] text-neutral-400 shrink-0">${new Date(r.updatedAt).toLocaleString("th-TH")}</div>
+            </div>
+          `).join("")
+        : `<p class="text-neutral-400 text-center py-6">ยังไม่มีประวัติการอัปเดต</p>`;
+
+      const m = document.getElementById("activityModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.closeActivityModal = () => {
+      const m = document.getElementById("activityModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    window.openClearDataModal = () => {
+      const sel = document.getElementById("clearScopeSelect");
+      sel.innerHTML = `<option value="__ALL__">ล้างข้อมูลทั้งหมดในระบบ (${allRecords.length} รายการ)</option>` +
+        EXCEL_SHEETS.map(s => {
+          const cnt = allRecords.filter(r => r.sheetName === s.name).length;
+          return `<option value="${escapeHtml(s.name)}">เฉพาะชีท "${escapeHtml(s.name)}" (${cnt} รายการ)</option>`;
+        }).join("");
+
+      document.getElementById("clearConfirmPassword").value = "";
+      document.getElementById("clearDataError").classList.add("hidden");
+      document.getElementById("clearDataProgress").classList.add("hidden");
+
+      const m = document.getElementById("clearDataModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.closeClearDataModal = () => {
+      const m = document.getElementById("clearDataModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    window.executeClearData = async (e) => {
+      e.preventDefault();
+      const pass = document.getElementById("clearConfirmPassword").value;
+      const errEl = document.getElementById("clearDataError");
+      const progEl = document.getElementById("clearDataProgress");
+
+      if (pass !== AUTH_PASS) {
+        errEl.textContent = "รหัสผ่านยืนยันไม่ถูกต้อง";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      errEl.classList.add("hidden");
+      progEl.classList.remove("hidden");
+
+      const scope = document.getElementById("clearScopeSelect").value;
+      const targets = scope === "__ALL__"
+        ? allRecords
+        : allRecords.filter(r => r.sheetName === scope);
+
+      try {
+        let deleted = 0;
+        const chunkSize = 400;
+        for (let i = 0; i < targets.length; i += chunkSize) {
+          const batch = writeBatch(db);
+          const slice = targets.slice(i, i + chunkSize);
+          slice.forEach(item => batch.delete(doc(db, COLLECTION_NAME, item.id)));
+          await batch.commit();
+          deleted += slice.length;
+          progEl.textContent = `กำลังลบข้อมูล ${deleted} / ${targets.length} รายการ...`;
+        }
+        bumpVersion("patch", `ล้างข้อมูลขอบเขต: ${scope} (${deleted} รายการ)`);
+        closeClearDataModal();
+      } catch (err) {
+        errEl.textContent = "ล้างข้อมูลไม่สำเร็จ: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    if (hasValidSession()) {
+      showApp();
+    } else {
+      showLogin();
+    }
   </script>
 </body>
 </html>
